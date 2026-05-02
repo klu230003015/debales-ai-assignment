@@ -9,6 +9,7 @@ export function useProjects() {
   return useQuery({
     queryKey: ["projects"],
     queryFn: () => apiFetch<{ projects: ProjectDTO[] }>("/api/projects"),
+    retry: 1,
   });
 }
 
@@ -22,5 +23,6 @@ export function useProjectContext(projectSlug: string) {
         currentUser: UserDTO;
       }>(`/api/projects/${projectSlug}`),
     enabled: Boolean(projectSlug),
+    retry: 1,
   });
 }

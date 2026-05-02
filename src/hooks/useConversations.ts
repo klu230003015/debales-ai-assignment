@@ -10,6 +10,7 @@ export function useConversations(projectSlug: string) {
     queryKey: ["conversations", projectSlug],
     queryFn: () => apiFetch<{ conversations: ConversationDTO[] }>(`/api/projects/${projectSlug}/conversations`),
     enabled: Boolean(projectSlug),
+    retry: 1,
   });
 }
 
@@ -21,6 +22,7 @@ export function useConversation(projectSlug: string, conversationId?: string) {
         `/api/projects/${projectSlug}/conversations/${conversationId}`,
       ),
     enabled: Boolean(projectSlug && conversationId),
+    retry: 1,
   });
 }
 

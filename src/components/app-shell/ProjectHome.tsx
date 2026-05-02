@@ -9,7 +9,7 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "./StatusBlock";
 export function ProjectHome() {
   const projects = useProjects();
 
-  if (projects.isLoading) return <LoadingBlock label="Loading projects" />;
+  if (projects.isLoading || projects.isFetching) return <LoadingBlock label="Loading projects" />;
   if (projects.isError) return <ErrorBlock message={projects.error.message} />;
   if (!projects.data?.projects.length) return <EmptyBlock message="No projects are assigned to this user." />;
 

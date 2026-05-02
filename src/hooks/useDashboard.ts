@@ -10,6 +10,7 @@ export function useDashboardConfig(projectSlug: string) {
     queryKey: ["dashboard", projectSlug],
     queryFn: () => apiFetch<{ config: DashboardConfig }>(`/api/projects/${projectSlug}/admin/dashboard`),
     enabled: Boolean(projectSlug),
+    retry: 1,
   });
 }
 

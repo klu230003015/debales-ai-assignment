@@ -14,6 +14,7 @@ export function useSession() {
   return useQuery({
     queryKey: ["session"],
     queryFn: () => apiFetch<SessionResponse>("/api/session"),
+    retry: 1,
   });
 }
 
