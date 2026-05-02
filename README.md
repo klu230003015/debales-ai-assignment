@@ -91,11 +91,13 @@ http://localhost:3000
 
 ```bash
 MONGODB_URI=mongodb://127.0.0.1:27017/debales_ai_assignment
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4.1
 GEMINI_API_KEY=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-`GEMINI_API_KEY` is optional. If it is empty, the AI service uses a controlled fallback response so the assignment still runs locally.
+`OPENAI_API_KEY` and `GEMINI_API_KEY` are optional. The app tries OpenAI first, then Gemini, then a controlled fallback response so the assignment still runs locally.
 
 ## Demo Users
 
@@ -205,7 +207,7 @@ UI:
 
 - Authentication is a demo cookie-based login-as flow.
 - Shopify and CRM integrations are simulated, but their toggles are stored on product instances in MongoDB.
-- AI uses Gemini if `GEMINI_API_KEY` is present; otherwise the service returns a deterministic fallback response.
+- AI uses OpenAI if `OPENAI_API_KEY` is present. If not, it tries Gemini. If neither key is present, the service returns a deterministic fallback response.
 
 ## Checks
 

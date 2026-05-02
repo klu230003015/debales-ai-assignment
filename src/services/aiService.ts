@@ -51,9 +51,71 @@ function fallbackReply(input: GenerateAssistantReplyInput) {
   ].join("\n\n");
 }
 
+async function generateWithOpenAI(input: GenerateAssistantReplyInput, apiKey: string) {
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || "gpt-4.1",
+      instructions:
+        "You are a concise AI sales assistant. Use only the provided tenant and integration context. Do not invent disabled integration data.",
+      input: buildPrompt(input),
+      max_output_tokens: 450,
+    }),
+  });
+
+  if (!response.ok) {
+    return {
+      content: `${fallbackReply(input)}\n\nAI provider note: OpenAI returned ${response.status}, so fallback mode was used.`,
+      provider: "fallback-after-openai-error",
+    };
+  }
+
+  const data = await response.json();
+  const content =
+    typeof data.output_text === "string" && data.output_text.trim()
+      ? data.output_text.trim()
+      : fallbackReply(input);
+
+  return { content, provider: "openai" };
+}
+
+async function generateWithGemini(input: GenerateAssistantReplyInput, apiKey: string) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: buildPrompt(input) }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    return {
+      content: `${fallbackReply(input)}\n\nAI provider note: Gemini returned ${response.status}, so fallback mode was used.`,
+      provider: "fallback-after-gemini-error",
+    };
+  }
+
+  const data = await response.json();
+  const content =
+    data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text).join("\n")?.trim() ||
+    fallbackReply(input);
+
+  return { content, provider: "gemini" };
+}
+
 export async function generateAssistantReply(input: GenerateAssistantReplyInput) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const openAiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (!openAiKey && !geminiKey) {
     return {
       content: fallbackReply(input),
       provider: "fallback",
@@ -61,35 +123,17 @@ export async function generateAssistantReply(input: GenerateAssistantReplyInput)
   }
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: buildPrompt(input) }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      return {
-        content: `${fallbackReply(input)}\n\nAI provider note: Gemini returned ${response.status}, so fallback mode was used.`,
-        provider: "fallback-after-provider-error",
-      };
-    }
-
-    const data = await response.json();
-    const content =
-      data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text).join("\n")?.trim() ||
-      fallbackReply(input);
-
-    return { content, provider: "gemini" };
+    if (openAiKey) return generateWithOpenAI(input, openAiKey);
+    if (geminiKey) return generateWithGemini(input, geminiKey);
   } catch {
     return {
       content: `${fallbackReply(input)}\n\nAI provider note: request failed, so fallback mode was used.`,
       provider: "fallback-after-network-error",
     };
   }
+
+  return {
+    content: fallbackReply(input),
+    provider: "fallback",
+  };
 }
