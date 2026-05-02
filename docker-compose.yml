@@ -1,0 +1,11 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: debales-ai-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - debales_ai_mongo:/data/db
+
+volumes:
+  debales_ai_mongo:
